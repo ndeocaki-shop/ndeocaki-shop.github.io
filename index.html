@@ -528,6 +528,7 @@
   select:focus{background:#fff; border-color:var(--hilo); outline:none;}
   .trampa{position:absolute; left:-9999px; width:1px; height:1px; opacity:0;}
   @media (max-width:720px){ .opiniones{padding:76px 0;} }
+[hidden]{display:none !important;}
 </style>
 </head>
 <body>
@@ -953,7 +954,7 @@ function abrirElegir(prodId, editIdx){
 function pintarOpciones(){
   const o = eleccion.prod.opciones;
   $("#secOpcion").hidden = !o;
-  if(!o) return;
+  if(!o){ $("#pickOpciones").innerHTML=""; $("#qOpcion").textContent=""; return; }
   $("#qOpcion").innerHTML = `${esc(o.titulo)}. <span>${esc(o.pregunta)}</span>`;
   $("#pickOpciones").innerHTML = o.valores.map(v=>`<button type="button" class="opt" role="radio" aria-checked="${v.t===eleccion.opcion}" data-op="${esc(v.t)}"><span class="o-txt"><span class="o-t">${esc(v.t)}</span>${v.s?`<span class="o-s">${esc(v.s)}</span>`:""}</span></button>`).join("");
 }
