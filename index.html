@@ -366,6 +366,13 @@
   input:focus, textarea:focus{background:#fff; border-color:var(--hilo); box-shadow:0 0 0 4px color-mix(in srgb, var(--hilo) 15%, transparent);}
   textarea{min-height:84px; resize:vertical;}
   .num{max-width:140px; font-size:22px; font-weight:600; text-align:center;}
+  .medidas{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  .medidas label{display:flex; flex-direction:column; gap:6px; font-size:14px; color:var(--ink-2); min-width:0;}
+  .medidas .campo{position:relative;}
+  .medidas input{text-align:center; font-weight:600; padding-right:34px;}
+  .medidas .ud{position:absolute; right:12px; top:50%; transform:translateY(-50%); font-size:14px; color:var(--ink-2); pointer-events:none;}
+  #fraseTxt{margin-top:12px;}
+  .ayuda{font-size:14px; color:var(--ink-2); margin:8px 0 0;}
   .err{color:var(--danger); font-size:14px; margin-top:6px; display:none;}
   .err.show{display:block;}
   .seg{display:flex; background:var(--mist); border-radius:12px; padding:3px;}
@@ -659,6 +666,27 @@
         <div class="err" id="numErr">Elige el número de tu tela.</div>
       </section>
 
+      <section class="paso" id="secMedidas" hidden>
+        <h4 class="q" id="qMedidas">Medidas de tu portátil. <span>En centímetros, para hacer la funda a medida.</span></h4>
+        <div class="medidas" role="group" aria-labelledby="qMedidas">
+          <label>Largo<span class="campo"><input type="text" inputmode="decimal" autocomplete="off" maxlength="5" id="mLargo" aria-label="Largo en centímetros"><span class="ud">cm</span></span></label>
+          <label>Ancho<span class="campo"><input type="text" inputmode="decimal" autocomplete="off" maxlength="5" id="mAncho" aria-label="Ancho en centímetros"><span class="ud">cm</span></span></label>
+          <label>Alto<span class="campo"><input type="text" inputmode="decimal" autocomplete="off" maxlength="5" id="mAlto" aria-label="Alto (grosor) en centímetros"><span class="ud">cm</span></span></label>
+        </div>
+        <p class="ayuda">Mídelo cerrado. El alto es el grosor.</p>
+        <div class="err" id="medErr">Escribe el largo, el ancho y el alto.</div>
+      </section>
+
+      <section class="paso" id="secFrase" hidden>
+        <h4 class="q" id="qFrase">Frase personalizada. <span>Opcional, +3&nbsp;€.</span></h4>
+        <div class="opts cols2" id="pickFrase" role="radiogroup" aria-labelledby="qFrase">
+          <button type="button" class="opt" role="radio" data-frase="0" aria-checked="true"><span class="o-txt"><span class="o-t">Sin frase</span></span></button>
+          <button type="button" class="opt" role="radio" data-frase="1" aria-checked="false"><span class="o-txt"><span class="o-t">Con frase</span><span class="o-s">+3 €</span></span></button>
+        </div>
+        <input type="text" id="fraseTxt" maxlength="40" placeholder="Escribe aquí tu frase" aria-label="Frase personalizada" hidden>
+        <div class="err" id="fraseErr">Escribe la frase que quieres.</div>
+      </section>
+
       <section class="paso">
         <h4 class="q">Detalles. <span>Si quieres comentarnos algo.</span></h4>
         <textarea id="detalles" aria-label="Detalles"></textarea>
@@ -745,6 +773,7 @@
 /* ===== Configuración ===== */
 const WHATSAPP = "34622156393";
 const TEL_BIZUM = "622156393", TEL_BIZUM_TXT = "622 156 393";
+const SUPLEMENTO_FRASE = 3;   // € extra por frase personalizada
 const ENVIO = 6, ENVIO_GRATIS_MAS_DE = 60;   // envío 6 €; gratis si el pedido supera 60 €
 const gastosEnvio = (subtotal, entrega) => entrega==="Envío" ? (subtotal > ENVIO_GRATIS_MAS_DE ? 0 : ENVIO) : 0;   // número que recibe los pedidos (con prefijo 34, sin + ni espacios)
 // Supabase: aquí se guardan los pedidos para que lleguen solos a la app de Ndeocaki
@@ -786,13 +815,13 @@ const nv=(c,n)=>Array.from({length:n},(_,i)=>`n-${c}-${i}.webp`);
 const PRODUCTOS = [
   {id:"scrunchie", nombre:"Bolso scrunchie", corto:"Scrunchie", precio:35, tag:"El más pedido", desc:"Asas fruncidas y lazada ajustable para llevarlo al hombro o cruzado.", imgs:["ig-scrunchie-6.webp","ig-scrunchie-7.webp","n-scrunchie-0.webp","ig-scrunchie-0.webp","n-scrunchie-1.webp","ig-scrunchie-4.webp","n-scrunchie-2.webp","ig-scrunchie-1.webp","ig-scrunchie-5.webp","n-scrunchie-3.webp","ig-scrunchie-2.webp"], pista:"Cualquier detalle que quieras comentar."},
   {id:"bolso-soho", nombre:"Bolso Boho", corto:"Boho", precio:35, tag:"Nuevo", desc:"Bolso de asas largas y forma relajada, para llevarlo al hombro. Cosido a mano en la tela que elijas.", imgs:["soho-0.webp","soho-1.webp","soho-2.webp","soho-3.webp","soho-4.webp"], pista:"Cualquier detalle que quieras comentar."},
-  {id:"neceser-plano", nombre:"Neceser plano", corto:"Plano", precio:15, tag:"Nuevo", desc:"Multiusos y personalizado al detalle: liso, de cuadros, a rayas, con frase o sin ella.", imgs:["plano-v2-0.webp","plano-v2-1.webp","plano-v2-2.webp","plano-v2-3.webp"], pista:"¿Con frase? Escríbela aquí."},
+  {id:"neceser-plano", nombre:"Neceser plano", corto:"Plano", precio:15, tag:"Nuevo", desc:"Multiusos y personalizado al detalle: liso, de cuadros, a rayas, con frase o sin ella.", imgs:["plano-v2-0.webp","plano-v2-1.webp","plano-v2-2.webp","plano-v2-3.webp"], pista:"Cualquier detalle que quieras comentar.", frase:true},
   {id:"neceseres", nombre:"Neceser", corto:"Neceser", precio:20, tag:"", desc:"El de siempre, cosido a mano. Con asa o sin asa.", imgs:[...nv("neceser",6), ...ig("neceser",2)], pista:"Cualquier detalle que quieras comentar.", opciones:{titulo:"Asa", pregunta:"¿Con o sin?", valores:[{t:"Con asa", s:"Para colgarlo o llevarlo en la mano"},{t:"Sin asa", s:"Más limpio y compacto"}]}},
   {id:"neceseres-xxl", nombre:"Neceser XXL", corto:"XXL", precio:25, tag:"", desc:"Cabe hasta el secador. Espacio de sobra para llevarlo todo.", imgs:["xxl-nerea-0.webp", ...nv("xxl",2), ...ig("xxl",4)], pista:"Cualquier detalle que quieras comentar.", opciones:{titulo:"Asa", pregunta:"¿Con o sin?", valores:[{t:"Con asa", s:"Para colgarlo o llevarlo en la mano"},{t:"Sin asa", s:"Más limpio y compacto"}]}},
   {id:"bolsos-viaje", nombre:"Bolso de viaje", corto:"Viaje", precio:50, tag:"", desc:"Gran capacidad y bolsillo interior. En rizo de toalla o en cuadros vichy.", imgs:[...nv("viaje",6), "ig-tote-0.webp", "viaje-nerea-0.webp", ...ig("viaje",4)], pista:"Cualquier detalle que quieras comentar."},
   {id:"tote-bags", nombre:"Tote bag", corto:"Tote", precio:35, tag:"", desc:"Para el día a día, con todo lo que necesitas dentro.", imgs:[...nv("tote",2), "ig-tote-1.webp"], pista:"Cualquier detalle que quieras comentar."},
   {id:"estuche", nombre:"Estuche", corto:"Estuche", precio:15, tag:"", desc:"Alargado, con cremallera, para lápices, maquillaje o lo que quieras.", imgs:nv("estuche",2), pista:"Cualquier detalle que quieras comentar."},
-  {id:"fundas-portatil", nombre:"Funda de portátil", corto:"Portátil", precio:30, tag:"", desc:"A la medida de tu portátil, con volante o lisa.", imgs:[...nv("portatil",3)], pista:"Pulgadas o medidas de tu portátil."},
+  {id:"fundas-portatil", nombre:"Funda de portátil", corto:"Portátil", precio:30, tag:"", desc:"A la medida de tu portátil, con volante o lisa.", imgs:[...nv("portatil",3)], pista:"Cualquier detalle que quieras comentar.", medidas:true, frase:true},
   {id:"fundas-kindle", nombre:"Funda de Kindle", corto:"Kindle", precio:15, tag:"", desc:"Acolchada y con volante, para proteger tu e-reader.", imgs:[...nv("kindle",2), "fundas-kindle-1.jpg"], pista:"Modelo de tu e-reader o medidas."},
 ];
 const MARKETS = [...nv("market",4), "ig-market-0.webp"];
@@ -935,15 +964,20 @@ function abrirElegir(prodId, editIdx){
   const previo = editIdx!=null ? cesta[editIdx] : null;
   $("#pickProd").innerHTML = `<img src="${foto(p,0)}" alt=""><div><div class="t">${esc(p.nombre)}</div><div class="p">${p.precio!=null?euros(p.precio):"Precio a consultar"}</div></div>`;
   $("#detalles").value=""; $("#detalles").placeholder=p.pista||"";
+  eleccion.conFrase=false;
+  ["mLargo","mAncho","mAlto"].forEach(id=>$("#"+id).value="");
+  $("#fraseTxt").value=""; $("#medErr").classList.remove("show"); $("#fraseErr").classList.remove("show");
   $("#numTela").value=""; $("#numErr").classList.remove("show");
   $("#pickStep2").hidden = true;
   if(previo){
     if(previo.opcion) eleccion.opcion = previo.opcion;
-    $("#detalles").value = previo.nota || "";
+    $("#detalles").value = previo.notaLibre!==undefined ? previo.notaLibre : (previo.nota || "");
+    if(previo.medidas){ $("#mLargo").value=cm(previo.medidas.largo); $("#mAncho").value=cm(previo.medidas.ancho); $("#mAlto").value=cm(previo.medidas.alto); }
+    if(previo.frase){ eleccion.conFrase=true; $("#fraseTxt").value=previo.frase; }
     const ti = TELAS.findIndex(t=>String(t.id)===String(previo.tela_id));
     if(ti>=0){ eleccion.telaIdx=ti; eleccion.cat=TELAS[ti].cat||eleccion.cat; }
   }
-  pintarOpciones(); pintarCats(); pintarPicker();
+  pintarOpciones(); pintarExtras(); pintarCats(); pintarPicker();
   if(eleccion.telaIdx!=null){ mostrarNumero(); if(previo) elegirNumero(previo.numero); }
   $("#addBtn").textContent = previo ? "Guardar cambios" : "Añadir al pedido";
   $("#pickTitle").textContent = previo ? "Cambia tu pieza" : "Configura tu pieza";
@@ -1026,10 +1060,26 @@ function pintarNumeros(){
   $("#numChips").innerHTML = chipsNum();
 }
 document.addEventListener("click", e=>{ const b=e.target.closest("[data-num]"); if(b) elegirNumero(b.dataset.num); });
+function pintarExtras(){
+  const p=eleccion.prod;
+  $("#secMedidas").hidden = !p.medidas;
+  $("#secFrase").hidden = !p.frase;
+  document.querySelectorAll("[data-frase]").forEach(b=>b.setAttribute("aria-checked", String((b.dataset.frase==="1")===!!eleccion.conFrase)));
+  $("#fraseTxt").hidden = !(p.frase && eleccion.conFrase);
+}
+$("#pickFrase").addEventListener("click", e=>{ const b=e.target.closest("[data-frase]"); if(!b) return;
+  eleccion.conFrase = b.dataset.frase==="1"; $("#fraseErr").classList.remove("show"); pintarExtras(); resumenPie();
+  if(eleccion.conFrase) $("#fraseTxt").focus(); });
+["mLargo","mAncho","mAlto"].forEach(id=>$("#"+id).addEventListener("input", ()=>$("#medErr").classList.remove("show")));
+$("#fraseTxt").addEventListener("input", ()=>$("#fraseErr").classList.remove("show"));
+const precioEleccion = () => { const p=eleccion.prod; return p.precio==null ? null : p.precio + (p.frase && eleccion.conFrase ? SUPLEMENTO_FRASE : 0); };
+const cm = v => String(v).replace(".", ",");
 function resumenPie(){
   const p=eleccion.prod, t=eleccion.telaIdx!=null?TELAS[eleccion.telaIdx]:null, n=$("#numTela").value.trim();
-  $("#ftPrecio").textContent = p.precio!=null ? euros(p.precio) : "Precio a consultar";
+  const pr=precioEleccion();
+  $("#ftPrecio").textContent = pr!=null ? euros(pr) : "Precio a consultar";
   const partes=[p.nombre]; if(eleccion.opcion) partes.push(eleccion.opcion.toLowerCase());
+  if(p.frase && eleccion.conFrase) partes.push("con frase");
   if(t) partes.push(t.nombre + (n?` nº ${n}`:""));
   $("#ftResumen").textContent = partes.join(" · ");
 }
@@ -1040,9 +1090,21 @@ $("#addBtn").addEventListener("click", () => {
     tela=TELAS[eleccion.telaIdx]; numero=$("#numTela").value.trim();
     if(!numero || (tela.nums.length && !tela.nums.includes(numero))){ $("#numErr").classList.add("show"); $("#pickStep2").scrollIntoView({behavior:"smooth", block:"start"}); return; }
   }
-  const nota=$("#detalles").value.trim();
+  let medidas=null, frase=null;
+  if(p.medidas){
+    const v=["mLargo","mAncho","mAlto"].map(id=>parseFloat(String($("#"+id).value).replace(",", ".")));
+    if(v.some(x=>!(x>0))){ $("#medErr").classList.add("show"); $("#secMedidas").scrollIntoView({behavior:"smooth", block:"start"}); return; }
+    medidas={largo:v[0], ancho:v[1], alto:v[2]};
+  }
+  if(p.frase && eleccion.conFrase){
+    frase=$("#fraseTxt").value.trim();
+    if(!frase){ $("#fraseErr").classList.add("show"); $("#secFrase").scrollIntoView({behavior:"smooth", block:"start"}); return; }
+  }
+  const notaLibre=$("#detalles").value.trim();
+  const nota=[medidas?`Medidas: ${cm(medidas.largo)} × ${cm(medidas.ancho)} × ${cm(medidas.alto)} cm (largo × ancho × alto)`:"",
+              frase?`Frase (+${SUPLEMENTO_FRASE} €): «${frase}»`:"", notaLibre].filter(Boolean).join(". ");
   const det=[eleccion.opcion, nota].filter(Boolean).join(". ");
-  const item={producto:p.nombre, producto_id:p.id, precio:p.precio,
+  const item={producto:p.nombre, producto_id:p.id, precio:precioEleccion(), medidas, frase, notaLibre,
     tela_id: tela?String(tela.id):null, tela_nombre: tela?tela.nombre:null, tela_img: tela?tela.imagen_url:null,
     numero, opcion:eleccion.opcion, nota, detalles:det};
   const editando = eleccion.editIdx!=null;
